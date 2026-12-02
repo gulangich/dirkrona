@@ -20,7 +20,7 @@ function stripEmoji(s){try{return s.replace(/[\p{Extended_Pictographic}\u{1F3FB}
 
 /* ================= КОНСТАНТЫ ================= */
 const MAX_NODES=20000, STORE_CAP=6000;
-const LS_S='krona:v2:settings', LS_PRJ='krona:v2:projects', LS_ACT='krona:v2:active', LS_H='krona:v3:hint';
+const LS_S='krona:v2:settings', LS_PRJ='krona:v2:projects', LS_ACT='krona:v2:active', LS_H='krona:v3:hint', LS_GH='krona:v1:ghtoken', LS_GHC='krona:v1:ghcache';
 const DEF={theme:'pine',indent:3,font:13,rowH:22,conn:'classic',icons:'emoji',sort:'name',ext:'',hidden:false,sizes:true,depth:3};
 const SRC_LABEL={demo:'демо-проект',folder:'папка',drop:'папка (drag-and-drop)',import:'текстовый импорт',text:'правка структуры',zip:'ZIP-архив',github:'GitHub-репозиторий',custom:'проект'};
 const SRC_ICON={demo:'🎲',folder:'📁',drop:'📁',import:'📋',text:'📋',zip:'🗜',github:'🐙',custom:'📁'};
@@ -87,7 +87,7 @@ const el={};
  'hintBar','hintClose','termTitle','termCount','treeScroll','treeSpacer','treeSlice','emptyState','esLoad','esZip','esText',
  'esDemo','loadOverlay','loadText','drawerScrim','drawer','dwClose','dwIcon','dwName','dwPath','dwType','dwSize','dwDate',
  'dwDepth','dwBtnPath','dwBtnName','dwBtnShow','textWrap','txTitle','textArea','txCount','txCopy','txCancel','txApply',
- 'txApplyLabel','ghWrap','ghInput','ghLoad','ghCancel','rnWrap','rnInput','rnSave','rnCancel','infoWrap','ifName','ifSource','ifCreated','ifUpdated','ifFiles',
+ 'txApplyLabel','ghWrap','ghInput','ghToken','ghForget','ghRate','ghLoad','ghCancel','rnWrap','rnInput','rnSave','rnCancel','infoWrap','ifName','ifSource','ifCreated','ifUpdated','ifFiles',
  'ifDirs','ifSize','ifDepth','ifStore','ifTypes','ifExport','ifRename','ifClose','delWrap','delText','delOk','delCancel',
  'ctxMenu','dropOverlay','toasts','dirInput','zipInput'].forEach(id=>el[id]=document.getElementById(id));
 el.dirInput.setAttribute('webkitdirectory','');
@@ -227,36 +227,96 @@ function parseGitHubUrl(raw){
   if(!/^[A-Za-z0-9_.-]+$/.test(owner)||!/^[A-Za-z0-9_.-]+$/.test(repo))throw new Error('некорректные owner/repo');
   return{owner,repo,parts};
 }
-const ghFetch=(owner,repo,ref)=>fetch('https://api.github.com/repos/'+encodeURIComponent(owner)+'/'+encodeURIComponent(repo)
-  +'/git/trees/'+ref.split('/').map(encodeURIComponent).join('/')+'?recursive=1',{headers:{'Accept':'application/vnd.github+json'}});
-function ghError(res){
-  if(res.status===404)return new Error('репозиторий или ветка не найдены (приватный требует токен)');
-  if(res.status===403||res.status===429)return new Error('лимит GitHub API — 60 запросов/час без токена');
-  return new Error('HTTP '+res.status);
+let ghToken=store.get(LS_GH)||'';
+let ghLimit=0,ghLeft=-1;
+let ghCache=null;
+const ghApiBase='https://api.github.com/repos/';
+function ghHeaders(){
+  const h={'Accept':'application/vnd.github+json'};
+  if(ghToken)h['Authorization']='Bearer '+ghToken;
+  return h;
+}
+function ghCacheLoad(){
+  if(ghCache)return;
+  try{ghCache=JSON.parse(store.get(LS_GHC)||'{}')}catch(e){ghCache={}}
+}
+function ghCacheSave(){
+  try{store.set(LS_GHC,JSON.stringify(ghCache))}
+  catch(e){ghCache={};try{store.set(LS_GHC,'{}')}catch(e2){}}
+}
+const ghCacheKey=(owner,repo,ref)=>owner+'/'+repo+'/'+ref;
+const ghUrl=(owner,repo,ref)=>ghApiBase+encodeURIComponent(owner)+'/'+encodeURIComponent(repo)
+  +'/git/trees/'+ref.split('/').map(encodeURIComponent).join('/')+'?recursive=1';
+function ghStoreCache(key,etag,data){
+  if(!etag||!data||!Array.isArray(data.tree)||data.tree.length>20000)return;
+  try{
+    if(JSON.stringify(data).length>=2000000)return;
+    ghCache[key]={etag,data};ghCacheSave();
+  }catch(e){}
+}
+async function ghFetch(owner,repo,ref){
+  ghCacheLoad();
+  const key=ghCacheKey(owner,repo,ref);
+  const url=ghUrl(owner,repo,ref);
+  const cached=ghCache[key];
+  const headers=ghHeaders();
+  if(cached&&cached.etag)headers['If-None-Match']=cached.etag;
+  let res=await fetch(url,{headers});
+  ghReadRate(res);
+  if(res.status===304){
+    if(cached&&cached.data)return{status:304,ok:true,fromCache:true,data:cached.data};
+    delete headers['If-None-Match'];
+    res=await fetch(url,{headers});
+    ghReadRate(res);
+  }
+  if(!res.ok)return{status:res.status,ok:false,fromCache:false,data:null};
+  const data=await res.json();
+  ghStoreCache(key,res.headers.get('etag'),data);
+  return{status:res.status,ok:true,fromCache:false,data};
+}
+function renderGhRate(){
+  const base=ghLimit||(ghToken?5000:60);
+  el.ghRate.textContent='лимит: '+fmtInt(base)+'/час'
+    +(ghLeft>=0?' · осталось '+fmtInt(ghLeft):'')+(ghToken?' · токен':'');
+}
+function ghReadRate(res){
+  const l=+res.headers.get('x-ratelimit-limit'),r=res.headers.get('x-ratelimit-remaining');
+  if(l)ghLimit=l;
+  if(r!=null&&r!=='')ghLeft=+r;
+  renderGhRate();
+}
+function ghError(status){
+  if(status===401)return new Error('токен недействителен или отозван');
+  if(status===403)return new Error(ghToken?'лимит исчерпан или нет доступа (с токеном 5000/час)':'лимит GitHub API — 60/час без токена');
+  if(status===429)return new Error('лимит GitHub API исчерпан');
+  if(status===404)return new Error(ghToken?'репозиторий или ветка не найдены (у токена нет доступа?)':'репозиторий или ветка не найдены (приватный требует токен)');
+  return new Error('HTTP '+status);
 }
 function openGitHub(){
-  closePdd();closeCtx();el.ghInput.value='';openM(el.ghWrap);
+  closePdd();closeCtx();el.ghInput.value='';el.ghToken.value=ghToken;renderGhRate();openM(el.ghWrap);
   setTimeout(()=>el.ghInput.focus(),60);
 }
 async function loadGitHubRepo(){
   const raw=el.ghInput.value.trim();
   if(!raw){toast('err','Вставьте ссылку на репозиторий');return;}
   let g;try{g=parseGitHubUrl(raw)}catch(e){toast('err',e.message);return;}
+  ghToken=el.ghToken.value.trim();
+  if(ghToken)store.set(LS_GH,ghToken);else store.del(LS_GH);
   closeM(el.ghWrap);el.loadOverlay.hidden=false;el.loadText.textContent='Читаем GitHub…';
   try{
     const{owner,repo,parts}=g;
-    let sub='',data=null;
+    let sub='',data=null,fromCache=false;
     if(parts[2]==='tree'&&parts[3]){
       for(let i=parts.length;i>=4;i--){
-        const res=await ghFetch(owner,repo,parts.slice(3,i).join('/'));
-        if(res.ok){sub=parts.slice(i).join('/');data=await res.json();break;}
-        if(res.status!==404)throw ghError(res);
+        const out=await ghFetch(owner,repo,parts.slice(3,i).join('/'));
+        if(out.ok){sub=parts.slice(i).join('/');data=out.data;fromCache=out.fromCache;break;}
+        if(out.status!==404)throw ghError(out.status);
       }
       if(!data)throw new Error('ветка не найдена');
     }else{
-      const res=await ghFetch(owner,repo,'HEAD');
-      if(!res.ok)throw ghError(res);
-      data=await res.json();
+      const out=await ghFetch(owner,repo,'HEAD');
+      if(!out.ok)throw ghError(out.status);
+      data=out.data;fromCache=out.fromCache;
     }
     let tree=(data.tree||[]).filter(n=>n.type==='blob'||n.type==='tree');
     let name=repo;
@@ -271,6 +331,7 @@ async function loadGitHubRepo(){
     const entries=tree.map(n=>({path:n.path,dir:n.type==='tree',size:n.size||0,mtime:0}));
     if(!entries.length){toast('warn','Репозиторий пуст');return;}
     addProject(name,entries,{relative:true,source:'github'});
+    if(fromCache)toast('info','Без изменений — взято из кэша (запрос не считается в лимит)');
     if(data.truncated)toast('warn','GitHub обрезал дерево — показаны не все файлы');
   }catch(err){toast('err','GitHub: '+(err.message||err));}
   finally{el.loadOverlay.hidden=true;}
@@ -961,6 +1022,10 @@ function bindAll(){
     toast(ok?'ok':'err',ok?'Список скопирован':'Не удалось скопировать');
   });
   el.ghCancel.addEventListener('click',()=>closeM(el.ghWrap));
+  el.ghForget.addEventListener('click',()=>{
+    ghToken='';store.del(LS_GH);el.ghToken.value='';ghLimit=0;ghLeft=-1;renderGhRate();
+    toast('ok','Токен удалён из браузера');
+  });
   el.ghLoad.addEventListener('click',loadGitHubRepo);
   el.ghInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();loadGitHubRepo();}});
   /* крошки */
