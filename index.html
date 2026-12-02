@@ -269,9 +269,12 @@
 <div class="mwrap" id="ghWrap" hidden>
   <div class="modal narrow" role="dialog" aria-modal="true" aria-label="Импорт из GitHub">
     <h2><svg class="ic"><use href="#i-download"/></svg>Импорт из GitHub</h2>
-    <p>Публичный репозиторий по ссылке (можно на ветку <code style="font-family:var(--mono)">/tree/…</code>). Онлайн-запрос к GitHub API; без токена — до 60 запросов/час. Даты файлов Git не хранит.</p>
+    <p>Ссылка на репозиторий (можно на ветку <code style="font-family:var(--mono)">/tree/…</code>). Без токена — 60 запросов/час, с токеном — 5000/час и приватные репо. Токен хранится только в этом браузере, нужны права на чтение содержимого.</p>
     <input class="tinp" id="ghInput" placeholder="https://github.com/owner/repo" autocomplete="off" spellcheck="false">
+    <input class="tinp" id="ghToken" type="password" placeholder="Токен GitHub (необязательно): ghp_…" autocomplete="off" spellcheck="false">
     <div class="mb">
+      <span class="grow" id="ghRate">лимит: 60/час</span>
+      <button class="btn ghost xs" id="ghForget">Забыть токен</button>
       <button class="btn ghost" id="ghCancel">Отмена</button>
       <button class="btn pri" id="ghLoad"><svg class="ic"><use href="#i-check"/></svg>Загрузить</button>
     </div>
