@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="pine">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Крона — визуализатор дерева каталогов</title>
+<meta name="description" content="Локальный визуализатор дерева каталогов: папки, архивы, структура текстом. Офлайн, без зависимостей.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230A120C'/%3E%3Cpath d='M16 27V8M16 13H9v-3M16 19h8v-3' stroke='%2334D17B' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='9' cy='8' r='2.6' fill='%2335C9DD'/%3E%3Ccircle cx='24' cy='14' r='2.6' fill='%23F2B23E'/%3E%3Ccircle cx='16' cy='6' r='2.6' fill='%2334D17B'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></symbol>
+    <symbol id="i-zip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></symbol>
+    <symbol id="i-paste" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0M9 11h6M9 15h4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+    <symbol id="i-json" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-2 2-2 3s0 3-2 3c2 0 2 2 2 3s0 3 2 3M16 4c2 0 2 2 2 3s0 3 2 3c-2 0-2 2-2 3s0 3-2 3"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><g fill="currentColor" stroke="none"><circle cx="8.5" cy="8.5" r="1.5"/><circle cx="15.5" cy="8.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="8.5" cy="15.5" r="1.5"/><circle cx="15.5" cy="15.5" r="1.5"/></g></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-chevd" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-kebab" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8l5-5 5 5M7 16l5 5 5-5"/></symbol>
+    <symbol id="i-collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3l5 5 5-5M7 21l5-5 5 5"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></symbol>
+    <symbol id="i-frame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-fdown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 9.5v6M9 12.5l3 3 3-3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 7"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M12 11.5V16"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2zM12 10v4M12 17.5h.01"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17zM13.5 6.5l3 3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13M10 11v6M14 11v6"/></symbol>
+  </defs>
+</svg>
+
+<div class="bg" aria-hidden="true"><i class="a"></i><i class="b"></i></div>
+<div class="grain" aria-hidden="true"></div>
+
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--acc)"/><stop offset="1" stop-color="var(--acc2)"/></linearGradient></defs>
+      <path d="M16 28V8M16 14H9v-3M16 20h8v-3" stroke="url(#lg)" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+      <circle cx="9" cy="8" r="2.7" fill="var(--acc2)"/><circle cx="24" cy="14" r="2.7" fill="var(--amber)"/><circle cx="16" cy="6" r="2.7" fill="var(--acc)"/>
+    </svg>
+    <b>крона</b>
+    <small>визуализатор дерева каталогов</small>
+  </div>
+  <div class="sp"></div>
+  <span class="badge">офлайн · без зависимостей</span>
+  <button class="btn pri" id="btnLoadTop"><svg class="ic"><use href="#i-upload"/></svg><span class="hsm">Открыть&nbsp;</span>папку</button>
+</header>
+
+<div class="app">
+  <aside aria-label="Панель управления">
+    <div class="sec">
+      <h3>Проекты</h3>
+      <div class="pdd" id="pdd">
+        <button class="pdd-btn" id="pddBtn" aria-haspopup="listbox" aria-expanded="false">
+          <span class="pi" id="pddIcon">📁</span>
+          <span class="pn" id="pddName">—</span>
+          <span class="pm" id="pddMeta"></span>
+          <svg class="ic"><use href="#i-chevd"/></svg>
+        </button>
+        <div class="pdd-menu" id="pddMenu" hidden>
+          <div class="pdd-list" id="pddList" role="listbox" aria-label="Проекты"></div>
+          <div class="pdd-foot">
+            <span>Добавить проект</span>
+            <button class="pdd-add" id="addFolder"><svg class="ic"><use href="#i-folder"/></svg>Из папки</button>
+            <button class="pdd-add" id="addZip"><svg class="ic"><use href="#i-zip"/></svg>Из архива (ZIP)</button>
+            <button class="pdd-add" id="addText"><svg class="ic"><use href="#i-paste"/></svg>Из текста</button>
+          </div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="stDirs">0</b><span>папки</span></div>
+        <div class="stat"><b id="stFiles">0</b><span>файлы</span></div>
+        <div class="stat"><b id="stSize">0</b><span>размер</span></div>
+        <div class="stat"><b id="stDepth">0</b><span>глубина</span></div>
+      </div>
+      <div class="chart" id="chartWrap">
+        <div class="bar" id="chartBar" role="img" aria-label="Состав проекта по размеру"></div>
+        <div class="legend" id="chartLegend"></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3>Вид дерева</h3>
+      <div class="ctl"><div class="lb"><span>Отступ уровня</span><output id="oIndent">3</output></div>
+        <input type="range" id="rIndent" min="2" max="8" step="1" value="3" aria-label="Отступ уровня"></div>
+      <div class="ctl"><div class="lb"><span>Размер шрифта</span><output id="oFont">13px</output></div>
+        <input type="range" id="rFont" min="11" max="20" step="1" value="13" aria-label="Размер шрифта"></div>
+      <div class="ctl"><div class="lb"><span>Высота строки</span><output id="oRow">22px</output></div>
+        <input type="range" id="rRow" min="22" max="44" step="1" value="22" aria-label="Высота строки"></div>
+      <div class="ctl"><div class="lb"><span>Стиль связей</span></div>
+        <label class="sel"><select id="selConn" aria-label="Стиль связей">
+          <option value="classic">├── классический</option>
+          <option value="round">╰── округлый</option>
+          <option value="ascii">|-- ascii</option>
+          <option value="quiet">· минимальный</option>
+        </select></label></div>
+      <div class="ctl"><div class="lb"><span>Иконки</span></div>
+        <label class="sel"><select id="selIcons" aria-label="Иконки">
+          <option value="emoji">📁 эмодзи</option>
+          <option value="type">⚡ эмодзи по типу</option>
+          <option value="glyph">цветные метки</option>
+          <option value="none">без иконок</option>
+        </select></label></div>
+      <div class="ctl"><div class="lb"><span>Сортировка</span></div>
+        <label class="sel"><select id="selSort" aria-label="Сортировка">
+          <option value="name">имя ↑ · сначала папки</option>
+          <option value="nameDesc">имя ↓ · сначала папки</option>
+          <option value="filesName">имя ↑ · сначала файлы</option>
+          <option value="size">размер ↓</option>
+          <option value="sizeAsc">размер ↑</option>
+          <option value="type">по типу файла</option>
+        </select></label></div>
+      <div class="ctl"><div class="lb"><span>Тип файлов</span></div>
+        <label class="sel"><select id="selExt" aria-label="Фильтр по типу файлов"><option value="">все типы</option></select></label></div>
+      <label class="tg"><span style="font-size:12.5px;color:var(--dim)">Скрытые файлы (.dotfiles)</span>
+        <input type="checkbox" id="tgHidden"><span class="tr"></span></label>
+      <label class="tg"><span style="font-size:12.5px;color:var(--dim)">Размеры файлов</span>
+        <input type="checkbox" id="tgSizes" checked><span class="tr"></span></label>
+      <div class="ctl"><div class="lb"><span>Тема</span></div>
+        <label class="sel"><select id="selTheme" aria-label="Тема">
+          <option value="pine">🌲 Хвоя — фосфорный терминал</option>
+          <option value="github">🐙 GitHub — dark default</option>
+          <option value="neon">🔮 Неон — синтвейв</option>
+          <option value="midnight">🌊 Полночь — электрик</option>
+          <option value="paper">📜 Бумага — светлая</option>
+        </select></label></div>
+    </div>
+
+    <div class="sec">
+      <h3>Глубина дерева</h3>
+      <div class="ctl"><div class="lb"><span>Раскрыть до уровня</span></div>
+        <div class="step">
+          <button class="ibtn sm" id="depMinus" aria-label="Меньше уровней"><svg class="ic"><use href="#i-minus"/></svg></button>
+          <b id="depVal">3</b>
+          <button class="ibtn sm" id="depPlus" aria-label="Больше уровней"><svg class="ic"><use href="#i-plus"/></svg></button>
+          <span style="font-size:11px;color:var(--faint)">глубже — свёрнуто</span>
+        </div></div>
+    </div>
+
+    <div class="sec">
+      <h3>Экспорт и сервис</h3>
+      <button class="btn" id="btnCopy" style="justify-content:flex-start"><svg class="ic"><use href="#i-copy"/></svg>Копировать дерево текстом</button>
+      <button class="btn ghost" id="btnTxt" style="justify-content:flex-start"><svg class="ic"><use href="#i-download"/></svg>Скачать .txt</button>
+      <button class="btn ghost" id="btnJson" style="justify-content:flex-start"><svg class="ic"><use href="#i-json"/></svg>Скачать .json</button>
+      <div class="rowbtns">
+        <button class="btn ghost" id="btnDice"><svg class="ic"><use href="#i-dice"/></svg>Случайный демо</button>
+        <button class="btn ghost" id="btnReset"><svg class="ic"><use href="#i-reset"/></svg>Сбросить вид</button>
+      </div>
+    </div>
+
+    <div class="sidefoot">
+      <kbd>/</kbd> поиск · <kbd>Esc</kbd> закрыть/сброс · <kbd>↑</kbd><kbd>↓</kbd> навигация · <kbd>⏎</kbd> свернуть / детали · <kbd>Space</kbd> свернуть<br>
+      Клик по папке сворачивает ветку. Проекты и настройки хранятся локально в браузере.
+    </div>
+  </aside>
+
+  <main>
+    <div class="toolbar">
+      <nav class="crumbs" id="crumbs" aria-label="Путь"></nav>
+      <div class="search">
+        <svg class="ic"><use href="#i-search"/></svg>
+        <input type="search" id="search" placeholder="Поиск по имени…  ( / )" autocomplete="off" spellcheck="false" aria-label="Поиск по дереву">
+        <span class="cnt" id="searchCount" hidden></span>
+      </div>
+      <button class="btn xs ghost" id="btnText" title="Структура проекта текстом"><svg class="ic"><use href="#i-paste"/></svg>Текст</button>
+      <button class="ibtn" id="btnExp" title="Раскрыть всё" aria-label="Раскрыть всё"><svg class="ic"><use href="#i-expand"/></svg></button>
+      <button class="ibtn" id="btnCol" title="Свернуть всё" aria-label="Свернуть всё"><svg class="ic"><use href="#i-collapse"/></svg></button>
+      <span class="chip" id="rowChip">0 строк</span>
+    </div>
+
+    <div class="hint" id="hintBar" hidden>
+      <svg class="ic" style="color:var(--acc2)"><use href="#i-info"/></svg>
+      <span>Клик по папке — свернуть/развернуть. Кнопка <b>Текст</b> показывает структуру текущего проекта по одному пути в строке — её можно править и применить.</span>
+      <button class="ibtn sm" id="hintClose" aria-label="Скрыть подсказку"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+
+    <div class="term">
+      <div class="chrome">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <span class="tt" id="termTitle">~/—</span>
+        <span class="tc" id="termCount"></span>
+      </div>
+      <div class="tbody">
+        <div class="tscroll" id="treeScroll" tabindex="0" role="tree" aria-label="Дерево каталогов">
+          <div class="spacer" id="treeSpacer"></div>
+          <div class="slice" id="treeSlice"></div>
+        </div>
+        <div class="empty" id="emptyState" hidden>
+          <div class="in">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <path class="draw" d="M60 108V30M60 52H32V38M60 74h30V58M60 40h16V26" stroke="var(--acc)" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+              <circle class="leaf" cx="32" cy="32" r="7" fill="var(--acc2)"/>
+              <circle class="leaf" cx="90" cy="52" r="7" fill="var(--amber)"/>
+              <circle class="leaf" cx="76" cy="20" r="7" fill="var(--magenta)"/>
+              <circle class="leaf" cx="60" cy="16" r="8" fill="var(--acc)"/>
+            </svg>
+            <h2>Перетащите папку или архив сюда</h2>
+            <p>Дерево строится мгновенно и целиком локально; ZIP просматривается без распаковки. На телефоне, если выбор папки недоступен, используйте «Текст» — по одному пути в строке.</p>
+            <div class="btns">
+              <button class="btn pri" id="esLoad"><svg class="ic"><use href="#i-upload"/></svg>Папка</button>
+              <button class="btn" id="esZip"><svg class="ic"><use href="#i-zip"/></svg>Архив</button>
+              <button class="btn" id="esText"><svg class="ic"><use href="#i-paste"/></svg>Текст</button>
+              <button class="btn ghost" id="esDemo"><svg class="ic"><use href="#i-dice"/></svg>Демо</button>
+            </div>
+          </div>
+        </div>
+        <div class="loading" id="loadOverlay" hidden>
+          <div class="in"><div class="spin"></div><span id="loadText">Читаем…</span></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="dscrim" id="drawerScrim"></div>
+<section class="drawer" id="drawer" aria-label="Детали файла">
+  <div class="dhead">
+    <span class="di" id="dwIcon">📄</span>
+    <b id="dwName">—</b>
+    <button class="ibtn sm" id="dwClose" aria-label="Закрыть детали"><svg class="ic"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="dbody">
+    <div class="dpath" id="dwPath">—</div>
+    <div class="dgrid">
+      <div><span>Тип</span><b class="extb" id="dwType"></b></div>
+      <div><span>Размер</span><b id="dwSize">—</b></div>
+      <div><span>Изменён</span><b id="dwDate">—</b></div>
+      <div><span>Вложенность</span><b id="dwDepth">—</b></div>
+    </div>
+    <div class="dacts">
+      <button class="btn" id="dwBtnPath"><svg class="ic"><use href="#i-copy"/></svg>Копировать путь</button>
+      <button class="btn ghost" id="dwBtnName"><svg class="ic"><use href="#i-copy"/></svg>Копировать имя</button>
+      <button class="btn ghost" id="dwBtnShow"><svg class="ic"><use href="#i-frame"/></svg>Показать в дереве</button>
+    </div>
+  </div>
+</section>
+
+<!-- структура текстом -->
+<div class="mwrap" id="textWrap" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Структура проекта текстом">
+    <h2><svg class="ic"><use href="#i-paste"/></svg><span id="txTitle">Структура проекта</span></h2>
+    <p>По одному пути в строке, папки — с <code style="font-family:var(--mono)">/</code> на конце. Правьте список и примените — дерево перестроится. Вывод команды <code style="font-family:var(--mono)">tree</code> тоже распознаётся.</p>
+    <textarea id="textArea" spellcheck="false" placeholder="project&#10;public/&#10;public/favicon.ico&#10;public/index.html&#10;src/&#10;src/app.js&#10;README.md"></textarea>
+    <div class="mb">
+      <span class="grow" id="txCount"></span>
+      <button class="btn ghost" id="txCopy"><svg class="ic"><use href="#i-copy"/></svg>Копировать</button>
+      <button class="btn ghost" id="txCancel">Отмена</button>
+      <button class="btn pri" id="txApply"><svg class="ic"><use href="#i-check"/></svg><span id="txApplyLabel">Применить</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- переименование -->
+<div class="mwrap" id="rnWrap" hidden>
+  <div class="modal narrow" role="dialog" aria-modal="true" aria-label="Переименовать проект">
+    <h2><svg class="ic"><use href="#i-edit"/></svg>Переименовать проект</h2>
+    <input class="tinp" id="rnInput" maxlength="80" autocomplete="off" placeholder="Новое название">
+    <div class="mb">
+      <button class="btn ghost" id="rnCancel">Отмена</button>
+      <button class="btn pri" id="rnSave"><svg class="ic"><use href="#i-check"/></svg>Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- инфо -->
+<div class="mwrap" id="infoWrap" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Информация о проекте">
+    <h2><svg class="ic"><use href="#i-info"/></svg>Информация о проекте</h2>
+    <div class="dgrid">
+      <div><span>Название</span><b id="ifName">—</b></div>
+      <div><span>Источник</span><b id="ifSource">—</b></div>
+      <div><span>Создан</span><b id="ifCreated">—</b></div>
+      <div><span>Обновлён</span><b id="ifUpdated">—</b></div>
+      <div><span>Файлов</span><b id="ifFiles">—</b></div>
+      <div><span>Папок</span><b id="ifDirs">—</b></div>
+      <div><span>Размер</span><b id="ifSize">—</b></div>
+      <div><span>Глубина</span><b id="ifDepth">—</b></div>
+      <div><span>Хранение</span><b id="ifStore">—</b></div>
+    </div>
+    <div class="legend" id="ifTypes"></div>
+    <div class="mb">
+      <button class="btn ghost" id="ifExport"><svg class="ic"><use href="#i-json"/></svg>Экспорт .json</button>
+      <button class="btn ghost" id="ifRename"><svg class="ic"><use href="#i-edit"/></svg>Переименовать</button>
+      <button class="btn pri" id="ifClose">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- удаление -->
+<div class="mwrap" id="delWrap" hidden>
+  <div class="modal narrow" role="dialog" aria-modal="true" aria-label="Удалить проект">
+    <h2><svg class="ic" style="color:var(--danger)"><use href="#i-trash"/></svg>Удалить проект?</h2>
+    <p id="delText"></p>
+    <div class="mb">
+      <button class="btn ghost" id="delCancel">Отмена</button>
+      <button class="btn danger" id="delOk"><svg class="ic"><use href="#i-trash"/></svg>Удалить</button>
+    </div>
+  </div>
+</div>
+
+<div class="ctxmenu" id="ctxMenu" hidden role="menu"></div>
+
+<div class="drop" id="dropOverlay" hidden>
+  <div class="card">
+    <svg><use href="#i-fdown"/></svg>
+    <b>Отпустите — построим дерево</b>
+    <span>папки и архивы читаются прямо в браузере</span>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<input type="file" id="dirInput" multiple hidden>
+<input type="file" id="zipInput" accept=".zip,application/zip,application/x-zip-compressed" hidden>
+<noscript><div style="position:fixed;inset:0;display:grid;place-items:center;background:#0A120C;color:#D8EAD9;z-index:999">Для работы Кроны нужен JavaScript.</div></noscript>
+
+<script src="app.js"></script>
+</body>
+</html>
