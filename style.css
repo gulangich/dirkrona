@@ -346,4 +346,36 @@ mark{background:var(--focusSoft);color:var(--amber);border-radius:3px;padding:0 
 .drop{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:var(--scrim);backdrop-filter:blur(7px)}
 .drop .card{border:2px dashed var(--acc);border-radius:24px;padding:46px 60px;text-align:center;background:var(--accSoft);
   display:flex;flex-direction:column;align-items:center;gap:13px;animation:mpop .2s ease}
-.drop svg{width:56px;height:56px;color:var
+.drop svg{width:56px;height:56px;color:var(--acc);filter:drop-shadow(0 0 14px var(--accGlow));animation:bob 1.4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.drop b{font-size:17px}
+.drop span{font-size:12.5px;color:var(--dim)}
+.toasts{position:fixed;z-index:100;right:16px;bottom:16px;display:flex;flex-direction:column;gap:9px;max-width:min(380px,92vw)}
+.toast{display:flex;align-items:center;gap:10px;background:var(--overlay);border:1px solid var(--line2);border-radius:var(--r-md);
+  padding:10px 13px;font-size:12.5px;box-shadow:var(--shadow);animation:tin .3s ease}
+.toast.out{animation:tout .25s ease forwards}
+@keyframes tin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes tout{to{opacity:0;transform:translateY(8px)}}
+.toast svg.ic{width:15px;height:15px}
+.toast.ok svg{color:var(--success)} .toast.info svg{color:var(--info)}
+.toast.warn svg{color:var(--amber)} .toast.err svg{color:var(--danger)}
+.toast .ta{margin-left:auto;color:var(--amber);font-weight:700;font-size:12px;padding:3px 8px;border-radius:7px;border:1px solid var(--focusLine);white-space:nowrap}
+.toast .ta:hover{background:var(--focusSoft)}
+.toast .tx{color:var(--faint);flex:none;display:grid;place-items:center}
+.toast .tx:hover{color:var(--text)}
+/* ============ АДАПТИВ ============ */
+@media (max-width:899px){
+  .app{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:10px;padding:calc(var(--hh) + 9px) 9px 9px}
+  main{order:1}
+  aside{order:2;height:clamp(185px,30vh,285px);border-radius:var(--r-lg);padding:11px;gap:10px}
+  .brand small,.badge{display:none}
+  header{padding:0 11px;gap:8px}
+  .btn .hsm{display:none}
+  .search{flex:1 1 140px}
+  .dscrim.on{display:block}
+  .toasts{right:9px;left:9px;top:calc(var(--hh) + 8px);bottom:auto;max-width:none}
+  .chrome .tc{display:none}
+  .pdd-list{max-height:180px}
+}
+@media (max-height:560px){aside{height:36vh}.hint{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
