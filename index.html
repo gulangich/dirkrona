@@ -78,6 +78,7 @@
             <button class="pdd-add" id="addFolder"><svg class="ic"><use href="#i-folder"/></svg>Из папки</button>
             <button class="pdd-add" id="addZip"><svg class="ic"><use href="#i-zip"/></svg>Из архива (ZIP)</button>
             <button class="pdd-add" id="addText"><svg class="ic"><use href="#i-paste"/></svg>Из текста</button>
+            <button class="pdd-add" id="addGitHub"><svg class="ic"><use href="#i-download"/></svg>Из GitHub (онлайн)</button>
           </div>
         </div>
       </div>
@@ -260,6 +261,19 @@
       <button class="btn ghost" id="txCopy"><svg class="ic"><use href="#i-copy"/></svg>Копировать</button>
       <button class="btn ghost" id="txCancel">Отмена</button>
       <button class="btn pri" id="txApply"><svg class="ic"><use href="#i-check"/></svg><span id="txApplyLabel">Применить</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- импорт из GitHub -->
+<div class="mwrap" id="ghWrap" hidden>
+  <div class="modal narrow" role="dialog" aria-modal="true" aria-label="Импорт из GitHub">
+    <h2><svg class="ic"><use href="#i-download"/></svg>Импорт из GitHub</h2>
+    <p>Публичный репозиторий по ссылке (можно на ветку <code style="font-family:var(--mono)">/tree/…</code>). Онлайн-запрос к GitHub API; без токена — до 60 запросов/час. Даты файлов Git не хранит.</p>
+    <input class="tinp" id="ghInput" placeholder="https://github.com/owner/repo" autocomplete="off" spellcheck="false">
+    <div class="mb">
+      <button class="btn ghost" id="ghCancel">Отмена</button>
+      <button class="btn pri" id="ghLoad"><svg class="ic"><use href="#i-check"/></svg>Загрузить</button>
     </div>
   </div>
 </div>
