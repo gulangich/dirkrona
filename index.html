@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Крона — визуализатор дерева каталогов</title>
-<meta name="description" content="Локальный визуализатор дерева каталогов: папки, архивы, структура текстом. Офлайн, без зависимостей.">
+<meta name="description" content="Локальный визуализатор дерева каталогов: папки, архивы, GitHub, структура текстом. Офлайн, без зависимостей.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230A120C'/%3E%3Cpath d='M16 27V8M16 13H9v-3M16 19h8v-3' stroke='%2334D17B' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='9' cy='8' r='2.6' fill='%2335C9DD'/%3E%3Ccircle cx='24' cy='14' r='2.6' fill='%23F2B23E'/%3E%3Ccircle cx='16' cy='6' r='2.6' fill='%2334D17B'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -31,6 +31,8 @@
     <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></symbol>
     <symbol id="i-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8l5-5 5 5M7 16l5 5 5-5"/></symbol>
     <symbol id="i-collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3l5 5 5-5M7 21l5-5 5 5"/></symbol>
+    <symbol id="i-max" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
+    <symbol id="i-min" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l6-6M4 20l6-6"/></symbol>
     <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></symbol>
     <symbol id="i-frame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-fdown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 9.5v6M9 12.5l3 3 3-3"/></symbol>
@@ -57,7 +59,11 @@
   </div>
   <div class="sp"></div>
   <span class="badge">офлайн · без зависимостей</span>
-  <button class="btn pri" id="btnLoadTop"><svg class="ic"><use href="#i-upload"/></svg><span class="hsm">Открыть&nbsp;</span>папку</button>
+  <div class="hacts">
+    <button class="btn pri" id="btnLoadTop" title="Открыть папку"><svg class="ic"><use href="#i-folder"/></svg><span class="hsm">Папка</span></button>
+    <button class="btn" id="btnZipTop" title="Открыть архив (ZIP)"><svg class="ic"><use href="#i-zip"/></svg><span class="hsm">Архив</span></button>
+    <button class="btn" id="btnGhTop" title="Импорт из GitHub"><svg class="ic"><use href="#i-download"/></svg><span class="hsm">GitHub</span></button>
+  </div>
 </header>
 
 <div class="app">
@@ -177,7 +183,7 @@
         <input type="search" id="search" placeholder="Поиск по имени…  ( / )" autocomplete="off" spellcheck="false" aria-label="Поиск по дереву">
         <span class="cnt" id="searchCount" hidden></span>
       </div>
-      <button class="btn xs ghost" id="btnText" title="Структура проекта текстом"><svg class="ic"><use href="#i-paste"/></svg>Текст</button>
+      <button class="btn xs ghost" id="btnText" title="Структура текущего проекта текстом"><svg class="ic"><use href="#i-paste"/></svg>Текст</button>
       <button class="ibtn" id="btnExp" title="Раскрыть всё" aria-label="Раскрыть всё"><svg class="ic"><use href="#i-expand"/></svg></button>
       <button class="ibtn" id="btnCol" title="Свернуть всё" aria-label="Свернуть всё"><svg class="ic"><use href="#i-collapse"/></svg></button>
       <span class="chip" id="rowChip">0 строк</span>
@@ -189,11 +195,12 @@
       <button class="ibtn sm" id="hintClose" aria-label="Скрыть подсказку"><svg class="ic"><use href="#i-x"/></svg></button>
     </div>
 
-    <div class="term">
+    <div class="term" id="term">
       <div class="chrome">
         <div class="dots"><i></i><i></i><i></i></div>
         <span class="tt" id="termTitle">~/—</span>
         <span class="tc" id="termCount"></span>
+        <button class="ibtn sm maxbtn" id="btnMax" title="Развернуть окно" aria-label="Развернуть окно" aria-pressed="false"><svg class="ic"><use href="#i-max"/></svg></button>
       </div>
       <div class="tbody">
         <div class="tscroll" id="treeScroll" tabindex="0" role="tree" aria-label="Дерево каталогов">
@@ -254,7 +261,7 @@
 <div class="mwrap" id="textWrap" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-label="Структура проекта текстом">
     <h2><svg class="ic"><use href="#i-paste"/></svg><span id="txTitle">Структура проекта</span></h2>
-    <p>По одному пути в строке, папки — с <code style="font-family:var(--mono)">/</code> на конце. Правьте список и примените — дерево перестроится. Вывод команды <code style="font-family:var(--mono)">tree</code> тоже распознаётся.</p>
+    <p id="txHint"></p>
     <textarea id="textArea" spellcheck="false" placeholder="project&#10;public/&#10;public/favicon.ico&#10;public/index.html&#10;src/&#10;src/app.js&#10;README.md"></textarea>
     <div class="mb">
       <span class="grow" id="txCount"></span>
