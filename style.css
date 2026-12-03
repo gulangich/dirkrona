@@ -114,6 +114,7 @@ header::after{content:'';position:absolute;left:0;right:0;bottom:-2px;height:2px
 .brand small{color:var(--faint);font-size:11.5px;letter-spacing:.4px;white-space:nowrap}
 header .sp{flex:1}
 .badge{font-size:10.5px;color:var(--dim);border:1px solid var(--line);border-radius:20px;padding:3px 9px;white-space:nowrap}
+.hacts{display:flex;align-items:center;gap:8px;flex:none}
 /* ============ КНОПКИ / КОНТРОЛЫ ============ */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 13px;border-radius:var(--r-md);
   border:1px solid var(--line2);background:var(--surface2);color:var(--text);font-weight:600;font-size:13px;
@@ -257,13 +258,14 @@ button.lg:hover{border-color:var(--acc2);color:var(--text)}
 .term{flex:1;min-height:120px;display:flex;flex-direction:column;border:1px solid var(--line2);border-radius:var(--r-lg);
   background:linear-gradient(180deg,var(--bg2),var(--bg));box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.04);overflow:hidden}
 .chrome{flex:none;display:flex;align-items:center;gap:8px;height:38px;padding:0 13px;border-bottom:1px solid var(--line);background:var(--surface)}
-.dots{display:flex;gap:6px}
+.dots{display:flex;gap:6px;flex:none}
 .dots i{width:10px;height:10px;border-radius:3px}
 .dots i:nth-child(1){background:var(--acc);box-shadow:0 0 7px var(--accGlow)}
 .dots i:nth-child(2){background:var(--amber);box-shadow:0 0 7px var(--focusLine)}
 .dots i:nth-child(3){background:var(--acc2);box-shadow:0 0 7px var(--selSoft)}
-.chrome .tt{font-family:var(--mono);font-size:12px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chrome .tt{flex:1;min-width:0;font-family:var(--mono);font-size:12px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chrome .tc{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--faint);white-space:nowrap}
+.chrome .maxbtn{margin-left:auto;display:none}
 .tbody{position:relative;flex:1;min-height:0;display:flex}
 .tbody::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2;background:repeating-linear-gradient(0deg,transparent 0 2px,rgba(128,128,128,.02) 2px 3px)}
 .tscroll{flex:1;overflow:auto;position:relative;font-family:var(--mono);font-size:var(--treeFs);outline:none;overscroll-behavior:contain}
@@ -309,12 +311,19 @@ mark{background:var(--focusSoft);color:var(--amber);border-radius:3px;padding:0 
 .spin{width:38px;height:38px;border-radius:50%;background:conic-gradient(var(--acc),var(--acc2),var(--amber),var(--acc));
   -webkit-mask:radial-gradient(circle,transparent 55%,#000 56%);mask:radial-gradient(circle,transparent 55%,#000 56%);animation:rot 1s linear infinite}
 @keyframes rot{to{transform:rotate(360deg)}}
+/* развёрнутое окно визуализатора (не Fullscreen API) */
+body.maxed .app{z-index:45}
+body.maxed .grain{z-index:46}
+.term.max{position:fixed;inset:0;z-index:50;border:0;border-radius:0;box-shadow:none;min-height:0}
+.term.max .chrome{height:calc(46px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}
+.term.max .tbody{padding-bottom:env(safe-area-inset-bottom)}
 /* ============ DRAWER ============ */
 .dscrim{position:fixed;inset:0;z-index:55;background:var(--scrim);display:none}
 .drawer{position:fixed;top:var(--hh);right:0;bottom:0;width:min(350px,94vw);z-index:60;background:var(--surface);
   border-left:1px solid var(--line2);box-shadow:-30px 0 60px -30px rgba(0,0,0,.6);
   transform:translateX(105%);transition:transform .32s cubic-bezier(.2,.9,.25,1);display:flex;flex-direction:column}
 .drawer.open{transform:none}
+body.maxed .drawer{top:0}
 .dhead{flex:none;display:flex;align-items:center;gap:10px;padding:14px;border-bottom:1px solid var(--line)}
 .dhead .di{font-size:24px;line-height:1}
 .dhead .di svg{width:24px;height:24px}
@@ -370,11 +379,14 @@ mark{background:var(--focusSoft);color:var(--amber);border-radius:3px;padding:0 
   aside{order:2;height:clamp(185px,30vh,285px);border-radius:var(--r-lg);padding:11px;gap:10px}
   .brand small,.badge{display:none}
   header{padding:0 11px;gap:8px}
+  .hacts{gap:6px}
+  .hacts .btn{padding:7px 9px}
   .btn .hsm{display:none}
   .search{flex:1 1 140px}
   .dscrim.on{display:block}
   .toasts{right:9px;left:9px;top:calc(var(--hh) + 8px);bottom:auto;max-width:none}
   .chrome .tc{display:none}
+  .chrome .maxbtn{display:inline-grid}
   .pdd-list{max-height:180px}
 }
 @media (max-height:560px){aside{height:36vh}.hint{display:none}}
