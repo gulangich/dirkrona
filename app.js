@@ -20,7 +20,8 @@ function stripEmoji(s){try{return s.replace(/[\p{Extended_Pictographic}\u{1F3FB}
 
 /* ================= КОНСТАНТЫ ================= */
 const MAX_NODES=20000, STORE_CAP=6000;
-const LS_S='krona:v2:settings', LS_PRJ='krona:v2:projects', LS_ACT='krona:v2:active', LS_H='krona:v3:hint', LS_GH='krona:v1:ghtoken', LS_GHC='krona:v1:ghcache';
+const LS_S='krona:v2:settings', LS_PRJ='krona:v2:projects', LS_ACT='krona:v2:active', LS_H='krona:v3:hint',
+      LS_GH='krona:v1:ghtoken', LS_GHC='krona:v1:ghcache';
 const DEF={theme:'pine',indent:3,font:13,rowH:22,conn:'classic',icons:'emoji',sort:'name',ext:'',hidden:false,sizes:true,depth:3};
 const SRC_LABEL={demo:'демо-проект',folder:'папка',drop:'папка (drag-and-drop)',import:'текстовый импорт',text:'правка структуры',zip:'ZIP-архив',github:'GitHub-репозиторий',custom:'проект'};
 const SRC_ICON={demo:'🎲',folder:'📁',drop:'📁',import:'📋',text:'📋',zip:'🗜',github:'🐙',custom:'📁'};
@@ -38,6 +39,8 @@ const TYPE_EMOJI={js:'⚡',mjs:'⚡',ts:'🔷',jsx:'⚛️',tsx:'⚛️',css:'�
 const extLabel=e=>e?'.'+e:'без типа';
 function extOf(name){if(name.startsWith('.')&&name.indexOf('.',1)<0)return name.slice(1)||'dot';
   const i=name.lastIndexOf('.');return i>0?name.slice(i+1).toLowerCase():'';}
+const TX_HINT_EDIT='По одному пути в строке, папки — с <code style="font-family:var(--mono)">/</code> на конце. Правьте список и примените — дерево текущего проекта перестроится. Вывод команды <code style="font-family:var(--mono)">tree</code> тоже распознаётся.';
+const TX_HINT_NEW='По одному пути в строке, папки — с <code style="font-family:var(--mono)">/</code> на конце. Будет создан <b>новый проект</b>, текущий останется нетронутым. Вывод команды <code style="font-family:var(--mono)">tree</code> тоже распознаётся.';
 
 /* ================= ДЕМО ================= */
 const DEMOS=[
@@ -75,20 +78,23 @@ function seedDate(path){const h=hash(path);return Date.now()-(h%90)*864e5-(h%864
 let S={...DEF};
 let P=null, PRJ=[], activeId=null, ctxId=null, renameId=null, deleteId=null, quotaWarned=false;
 let rows=[], keep=null, forceOpen=null, matchCount=0, seq=1;
+let txMode='edit', maxed=false;
 const ui={collapsed:new Set(),sel:null,cursor:null,view:null,q:'',ver:0};
 let lastStart=-1,lastEnd=-1,lastVer=-1,lastH=-1;
 
 /* ================= DOM ================= */
 const el={};
-['btnLoadTop','pdd','pddBtn','pddIcon','pddName','pddMeta','pddMenu','pddList','addFolder','addZip','addText','addGitHub',
- 'stDirs','stFiles','stSize','stDepth','chartWrap','chartBar','chartLegend','rIndent','oIndent','rFont','oFont','rRow','oRow',
- 'selConn','selIcons','selSort','selExt','tgHidden','tgSizes','selTheme','depMinus','depPlus','depVal',
- 'btnCopy','btnTxt','btnJson','btnDice','btnReset','crumbs','search','searchCount','btnText','btnExp','btnCol','rowChip',
- 'hintBar','hintClose','termTitle','termCount','treeScroll','treeSpacer','treeSlice','emptyState','esLoad','esZip','esText',
- 'esDemo','loadOverlay','loadText','drawerScrim','drawer','dwClose','dwIcon','dwName','dwPath','dwType','dwSize','dwDate',
- 'dwDepth','dwBtnPath','dwBtnName','dwBtnShow','textWrap','txTitle','textArea','txCount','txCopy','txCancel','txApply',
- 'txApplyLabel','ghWrap','ghInput','ghToken','ghForget','ghRate','ghLoad','ghCancel','rnWrap','rnInput','rnSave','rnCancel','infoWrap','ifName','ifSource','ifCreated','ifUpdated','ifFiles',
- 'ifDirs','ifSize','ifDepth','ifStore','ifTypes','ifExport','ifRename','ifClose','delWrap','delText','delOk','delCancel',
+['btnLoadTop','btnZipTop','btnGhTop','pdd','pddBtn','pddIcon','pddName','pddMeta','pddMenu','pddList',
+ 'addFolder','addZip','addText','addGitHub','stDirs','stFiles','stSize','stDepth','chartWrap','chartBar','chartLegend',
+ 'rIndent','oIndent','rFont','oFont','rRow','oRow','selConn','selIcons','selSort','selExt','tgHidden','tgSizes','selTheme',
+ 'depMinus','depPlus','depVal','btnCopy','btnTxt','btnJson','btnDice','btnReset','crumbs','search','searchCount',
+ 'btnText','btnExp','btnCol','rowChip','hintBar','hintClose','term','btnMax','termTitle','termCount','treeScroll',
+ 'treeSpacer','treeSlice','emptyState','esLoad','esZip','esText','esDemo','loadOverlay','loadText','drawerScrim',
+ 'drawer','dwClose','dwIcon','dwName','dwPath','dwType','dwSize','dwDate','dwDepth','dwBtnPath','dwBtnName','dwBtnShow',
+ 'textWrap','txTitle','txHint','textArea','txCount','txCopy','txCancel','txApply','txApplyLabel',
+ 'ghWrap','ghInput','ghToken','ghForget','ghRate','ghLoad','ghCancel',
+ 'rnWrap','rnInput','rnSave','rnCancel','infoWrap','ifName','ifSource','ifCreated','ifUpdated','ifFiles','ifDirs',
+ 'ifSize','ifDepth','ifStore','ifTypes','ifExport','ifRename','ifClose','delWrap','delText','delOk','delCancel',
  'ctxMenu','dropOverlay','toasts','dirInput','zipInput'].forEach(id=>el[id]=document.getElementById(id));
 el.dirInput.setAttribute('webkitdirectory','');
 
@@ -215,6 +221,8 @@ function loadDirList(list){
   const entries=[...list].map(f=>({path:f.webkitRelativePath||f.name,size:f.size,mtime:f.lastModified}));
   addProject(null,entries,{source:'folder'});
 }
+
+/* ================= GITHUB ================= */
 function parseGitHubUrl(raw){
   let s=raw.trim();
   if(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(s))s='https://github.com/'+s;
@@ -336,6 +344,8 @@ async function loadGitHubRepo(){
   }catch(err){toast('err','GitHub: '+(err.message||err));}
   finally{el.loadOverlay.hidden=true;}
 }
+
+/* ================= СПИСОК ПРОЕКТОВ ================= */
 function renderProjUI(){
   const rec=activeRec();
   el.pddIcon.textContent=rec?(SRC_ICON[rec.source]||'📁'):'∅';
@@ -491,16 +501,21 @@ function parseTree(text){
   return entries.length?entries:null;
 }
 function openText(){
-  closePdd();closeCtx();
-  if(P){
-    el.txTitle.textContent='Структура: '+P.name;
-    el.textArea.value=pathsText();
-    el.txApplyLabel.textContent='Применить';
-  }else{
-    el.txTitle.textContent='Новый проект из текста';
-    el.textArea.value='';
-    el.txApplyLabel.textContent='Создать проект';
-  }
+  if(!P){openTextNew();return;}
+  closePdd();closeCtx();txMode='edit';
+  el.txTitle.textContent='Структура: '+P.name;
+  el.txHint.innerHTML=TX_HINT_EDIT;
+  el.textArea.value=pathsText();
+  el.txApplyLabel.textContent='Применить';
+  updateTxCount();openM(el.textWrap);
+  setTimeout(()=>el.textArea.focus(),60);
+}
+function openTextNew(){
+  closePdd();closeCtx();txMode='new';
+  el.txTitle.textContent='Новый проект из текста';
+  el.txHint.innerHTML=TX_HINT_NEW;
+  el.textArea.value='';
+  el.txApplyLabel.textContent='Создать проект';
   updateTxCount();openM(el.textWrap);
   setTimeout(()=>el.textArea.focus(),60);
 }
@@ -511,7 +526,7 @@ function updateTxCount(){
 function applyText(){
   const raw=el.textArea.value;
   if(!raw.trim()){toast('err','Список пуст');return;}
-  if(P){
+  if(txMode==='edit'&&P){
     let body=raw;
     const first=raw.replace(/\r/g,'').split('\n').find(l=>l.trim());
     if(first&&stripEmoji(first).trim().replace(/\/+$/,'')===P.name)
@@ -756,7 +771,10 @@ el.treeScroll.addEventListener('scroll',()=>{
   if(!scrollTick){scrollTick=true;requestAnimationFrame(()=>{scrollTick=false;renderSlice();});}
 },{passive:true});
 if(window.ResizeObserver)new ResizeObserver(()=>renderSlice(true)).observe(el.treeScroll);
-window.addEventListener('resize',()=>{renderSlice(true);closeCtx();});
+window.addEventListener('resize',()=>{
+  if(maxed&&window.innerWidth>899)setMax(false);
+  renderSlice(true);closeCtx();
+});
 
 /* ================= ВСПОМОГАТЕЛЬНЫЙ РЕНДЕР ================= */
 function renderAux(){
@@ -821,7 +839,7 @@ function renderCrumbs(){
   }).join('');
 }
 
-/* ================= ВЫДЕЛЕНИЕ ================= */
+/* ================= ВЫДЕЛЕНИЕ / ОКНО ================= */
 function rowIndex(id){return rows.findIndex(r=>r.n.id===id);}
 function scrollToIndex(i,smooth){
   if(i<0)return;
@@ -850,6 +868,16 @@ function collapseAll(){
   (function rec(n){if(n.dir){if(n.id!==vn.id)ui.collapsed.add(n.id);n.children.forEach(rec);}})(vn);
   rebuild();
 }
+function setMax(on){
+  maxed=on;
+  el.term.classList.toggle('max',on);
+  document.body.classList.toggle('maxed',on);
+  el.btnMax.setAttribute('aria-pressed',String(on));
+  el.btnMax.title=on?'Свернуть окно':'Развернуть окно';
+  el.btnMax.setAttribute('aria-label',el.btnMax.title);
+  el.btnMax.querySelector('use').setAttribute('href',on?'#i-min':'#i-max');
+  requestAnimationFrame(()=>renderSlice(true));
+}
 
 /* ================= DRAWER ================= */
 function openDrawer(n){
@@ -867,14 +895,23 @@ function openDrawer(n){
 function closeDrawer(){el.drawer.classList.remove('open');el.drawerScrim.classList.remove('on');}
 
 /* ================= ЭКСПОРТ ================= */
+function exportBranches(){
+  const i=S.indent,sp=' '.repeat(i),dash='─'.repeat(Math.max(0,i-2)),adash='-'.repeat(Math.max(0,i-2));
+  switch(S.conn){
+    case'round':return{mid:'├'+dash+' ',last:'╰'+dash+' ',vert:'│'+sp.slice(1),space:sp};
+    case'ascii':return{mid:'|'+adash+' ',last:'`'+adash+' ',vert:'|'+sp.slice(1),space:sp};
+    case'quiet':return{mid:sp,last:sp,vert:sp,space:sp};
+    default:return{mid:'├'+dash+' ',last:'└'+dash+' ',vert:'│'+sp.slice(1),space:sp};
+  }
+}
 function exportText(){
-  const vn=viewNode();const lines=['📁 '+vn.name];
+  const vn=viewNode(),B=exportBranches();const lines=[vn.name];
   (function rec(n,guide){
     const kids=S.hidden?n.children:n.children.filter(c=>!c.hidden);
     kids.forEach((k,i)=>{
       const last=i===kids.length-1;
-      lines.push(guide+(last?'└── ':'├── ')+(k.dir?'📁 ':'📄 ')+k.name);
-      if(k.dir)rec(k,guide+(last?'    ':'│   '));
+      lines.push(guide+(last?B.last:B.mid)+k.name);
+      if(k.dir)rec(k,guide+(last?B.space:B.vert));
     });
   })(vn,'');
   return{lines,text:lines.join('\n')};
@@ -962,20 +999,23 @@ function bindAll(){
   el.depPlus.addEventListener('click',()=>{S.depth=clamp(S.depth+1,1,64);el.depVal.textContent=S.depth;applyDepth(S.depth);rebuild();saveSettings();});
   el.btnExp.addEventListener('click',expandAll);
   el.btnCol.addEventListener('click',collapseAll);
+  el.btnMax.addEventListener('click',()=>setMax(!maxed));
   const doSearch=debounce(()=>{ui.q=el.search.value.trim().toLowerCase();rebuild();},120);
   el.search.addEventListener('input',doSearch);
-  /* источники: папка / архив / текст */
+  /* источники: папка / архив / текст / github */
   const openDir=()=>{closePdd();closeCtx();el.dirInput.click();};
   const openZip=()=>{closePdd();closeCtx();el.zipInput.click();};
   el.btnLoadTop.addEventListener('click',openDir);
+  el.btnZipTop.addEventListener('click',openZip);
+  el.btnGhTop.addEventListener('click',openGitHub);
   el.esLoad.addEventListener('click',openDir);
   el.addFolder.addEventListener('click',openDir);
   el.esZip.addEventListener('click',openZip);
   el.addZip.addEventListener('click',openZip);
-  el.addText.addEventListener('click',openText);
-  el.addGitHub.addEventListener('click',openGitHub);
+  el.addText.addEventListener('click',openTextNew);
   el.btnText.addEventListener('click',openText);
-  el.esText.addEventListener('click',openText);
+  el.esText.addEventListener('click',openTextNew);
+  el.addGitHub.addEventListener('click',openGitHub);
   el.dirInput.addEventListener('change',()=>{loadDirList(el.dirInput.files);el.dirInput.value='';});
   el.zipInput.addEventListener('change',()=>{if(el.zipInput.files[0])loadZipFile(el.zipInput.files[0]);el.zipInput.value='';});
   el.esDemo.addEventListener('click',()=>loadDemo(Math.floor(Math.random()*DEMOS.length)));
@@ -1021,6 +1061,7 @@ function bindAll(){
     const ok=await copyText(el.textArea.value);
     toast(ok?'ok':'err',ok?'Список скопирован':'Не удалось скопировать');
   });
+  /* github */
   el.ghCancel.addEventListener('click',()=>closeM(el.ghWrap));
   el.ghForget.addEventListener('click',()=>{
     ghToken='';store.del(LS_GH);el.ghToken.value='';ghLimit=0;ghLeft=-1;renderGhRate();
@@ -1125,11 +1166,12 @@ function bindAll(){
       const open=[...document.querySelectorAll('.mwrap')].find(w=>!w.hidden);
       if(open){open.hidden=true;return;}
       if(el.drawer.classList.contains('open')){clearSel();return;}
+      if(maxed){setMax(false);return;}
       if(document.activeElement===el.search&&el.search.value){el.search.value='';ui.q='';rebuild();return;}
       if(ui.sel!=null){clearSel();return;}
       return;
     }
-    if(e.key==='/'&&!isTyping()){e.preventDefault();el.search.focus();return;}
+    if(e.key==='/'&&!isTyping()&&!maxed){e.preventDefault();el.search.focus();return;}
     if(isTyping()||!P)return;
     const a=document.activeElement;
     if(a!==el.treeScroll&&a!==document.body&&!el.treeScroll.contains(a))return;
